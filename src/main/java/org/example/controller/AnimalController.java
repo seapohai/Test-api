@@ -33,10 +33,20 @@ public class AnimalController {
     // POST create animal
     @PostMapping
     public AnimalModel createAnimal(@RequestBody AnimalModel animal) {
+
+        System.out.println("Animal name: " + animal.getName());
+        System.out.println("Owner object: " + animal.getOwner());
+
+        if (animal.getOwner() != null) {
+            System.out.println("Owner ID: " + animal.getOwner().getId());
+        }
+
         return animalService.createAnimal(animal);
     }
+
     @DeleteMapping("/{id}")
     public AnimalModel deleteAnimal(@PathVariable Long id) {
-        return animalService.deleteAnimal(id);
+
+            return animalService.deleteAnimal(id);
     }
 }

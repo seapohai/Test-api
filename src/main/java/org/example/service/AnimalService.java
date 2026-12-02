@@ -1,55 +1,98 @@
 
 package org.example.service;
+import org.example.model.OwnerModel;
 
 import org.example.model.AnimalModel;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import java.util.ArrayList;
+import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 import java.util.List;
 
 @Service
 public class AnimalService {
 
-    // Temporary in-memory data
-    private final List<AnimalModel> animals = new ArrayList<>();
+    @PersistenceContext
+    private EntityManager entityManager;
 
-    public AnimalService() {
-        animals.add(new AnimalModel(1L, "Dog", 3, "Mammal"));
-        animals.add(new AnimalModel(2L, "Cat", 2, "Mammal"));
-        animals.add(new AnimalModel(3L, "Eagle", 5, "Bird"));
-    }
-
-    // Get all animals
+    // GET: Get all animals
+    @Transactional(readOnly = true)
     public List<AnimalModel> getAllAnimals() {
-        return animals;
+
+        return entityManager
+                .createQuery("SELECT a FROM AnimalModel a", AnimalModel.class)
+                .getResultList();
     }
 
-    // Get animal by ID
+    // GET: Get animal by ID
+    @Transactional(readOnly = true)
     public AnimalModel getAnimalById(Long id) {
 
-        return animals.stream()
-                .filter(animal -> animal.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Animal with ID " + id + " not found"
-                ));
-    }
-    // Create animal
-    public AnimalModel createAnimal(AnimalModel animal) {
-        animals.add(animal);
+        AnimalModel animal = entityManager.find(AnimalModel.class, id);
+
+        if (animal == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Animal with ID " + id + " not found"
+            );
+        }
+
         return animal;
     }
+
+    // POST: Create animal
+    @Transactional
+    public AnimalModel createAnimal(AnimalModel animal) {
+
+        if (animal.getOwner() == null ||
+                animal.getOwner().getId() == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Owner ID is required!"
+            );
+        }
+
+        Long ownerId = animal.getOwner().getId();
+
+        OwnerModel owner = entityManager.find(
+                OwnerModel.class,
+                ownerId
+        );
+
+        if (owner == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Owner with ID " + ownerId + " not found!"
+            );
+        }
+
+        animal.setOwner(owner);
+
+        entityManager.persist(animal);
+
+        return animal;
+    }
+
+    // DELETE: Delete animal by ID
+    @Transactional
     public AnimalModel deleteAnimal(Long id) {
 
-        // Find animal by ID
-        AnimalModel animal = getAnimalById(id);
+        AnimalModel animal = entityManager.find(AnimalModel.class, id);
 
-        // Remove animal from list
-        animals.remove(animal);
+        if (animal == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Animal with ID " + id + " not found"
+            );
+        }
 
-        // Return deleted animal
+        entityManager.remove(animal);
+
         return animal;
     }
 }
