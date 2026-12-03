@@ -1,5 +1,6 @@
 
 package org.example.service;
+import org.example.dto.request.AnimalRequest;
 import org.example.model.OwnerModel;
 
 import org.example.model.AnimalModel;
@@ -46,38 +47,42 @@ public class AnimalService {
 
     // POST: Create animal
     @Transactional
-    public AnimalModel createAnimal(AnimalModel animal) {
+    public AnimalModel createAnimal(AnimalRequest request) {
 
-        if (animal.getOwner() == null ||
-                animal.getOwner().getId() == null) {
+        // Convert DTO to Entity
+        AnimalModel animal = new AnimalModel();
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Owner ID is required!"
+        animal.setName(request.getName());
+        animal.setAge(request.getAge());
+        animal.setType(request.getType());
+        animal.setColor(request.getColor());
+        animal.setGender(request.getGender());
+        animal.setWeight(request.getWeight());
+
+        // Find existing owner
+        if (request.getOwner() != null &&
+                request.getOwner().getId() != null) {
+
+            OwnerModel owner = entityManager.find(
+                    OwnerModel.class,
+                    request.getOwner().getId()
             );
+
+            if (owner == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Owner not found"
+                );
+            }
+
+            animal.setOwner(owner);
         }
 
-        Long ownerId = animal.getOwner().getId();
-
-        OwnerModel owner = entityManager.find(
-                OwnerModel.class,
-                ownerId
-        );
-
-        if (owner == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Owner with ID " + ownerId + " not found!"
-            );
-        }
-
-        animal.setOwner(owner);
-
+        // Save entity
         entityManager.persist(animal);
 
         return animal;
     }
-
     // DELETE: Delete animal by ID
     @Transactional
     public AnimalModel deleteAnimal(Long id) {

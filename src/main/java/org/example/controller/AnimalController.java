@@ -1,10 +1,10 @@
 
 package org.example.controller;
 
+import org.example.dto.request.AnimalRequest;
 import org.example.model.AnimalModel;
 import org.example.service.AnimalService;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 
 @RestController
@@ -32,18 +32,9 @@ public class AnimalController {
 
     // POST create animal
     @PostMapping
-    public AnimalModel createAnimal(@RequestBody AnimalModel animal) {
-
-        System.out.println("Animal name: " + animal.getName());
-        System.out.println("Owner object: " + animal.getOwner());
-
-        if (animal.getOwner() != null) {
-            System.out.println("Owner ID: " + animal.getOwner().getId());
-        }
-
-        return animalService.createAnimal(animal);
+    public AnimalModel createAnimal(@RequestBody AnimalRequest request) {
+        return animalService.createAnimal(request);
     }
-
     @DeleteMapping("/{id}")
     public AnimalModel deleteAnimal(@PathVariable Long id) {
 
